@@ -1,0 +1,101 @@
+{
+  "plugin_id": "community.aiostreams",
+  "version": "1.0.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "presentation": {
+    "display_name": "AIOStreams",
+    "summary": "Search and play from your own AIOStreams setup inside Silo.",
+    "description_markdown": "Search movies and shows, browse your AIOStreams catalogs, pick a stream and play it.",
+    "setup_markdown": "1. In the AIOStreams configure page, save your setup and copy the install (manifest) link.\n2. Paste it into this plugin's **Settings**.\n3. Open **AIOStreams** from Silo's menu.",
+    "publisher_name": "Pedrod86",
+    "license_spdx": "MIT"
+  },
+  "supported_platforms": [
+    {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64"
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64"
+    },
+    {
+      "os": "freebsd",
+      "arch": "amd64"
+    }
+  ],
+  "capabilities": [
+    {
+      "type": "http_routes.v1",
+      "id": "aiostreams",
+      "display_name": "AIOStreams",
+      "description": "AIOStreams page and JSON API."
+    }
+  ],
+  "http_routes": [
+    {
+      "id": "page",
+      "method": "GET",
+      "path": "/aiostreams",
+      "access": "authenticated",
+      "navigable": true,
+      "navigation_kind": "user",
+      "navigation_label": "AIOStreams"
+    },
+    {
+      "id": "api",
+      "method": "GET",
+      "path": "/aiostreams/*",
+      "access": "authenticated"
+    }
+  ],
+  "global_config_schema": [
+    {
+      "key": "manifest_url",
+      "title": "AIOStreams manifest URL",
+      "description": "The install link from your AIOStreams configure page, ending in /manifest.json.",
+      "json_schema": "{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\"}}}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "value",
+            "label": "Manifest URL",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "access",
+      "title": "Who can use it",
+      "description": "Admins only, or every signed-in user. Stream links use your AIOStreams setup and debrid accounts.",
+      "json_schema": "{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\"}}}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "value",
+            "label": "Access",
+            "control": "ADMIN_FORM_CONTROL_SELECT",
+            "default_value": "admins",
+            "options": [
+              {
+                "value": "admins",
+                "label": "Admins only"
+              },
+              {
+                "value": "everyone",
+                "label": "Everyone signed in"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
