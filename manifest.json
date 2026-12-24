@@ -1,6 +1,6 @@
 {
   "plugin_id": "community.aiostreams",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
   "presentation": {
@@ -52,6 +52,12 @@
       "method": "GET",
       "path": "/aiostreams/*",
       "access": "authenticated"
+    },
+    {
+      "id": "access",
+      "method": "POST",
+      "path": "/aiostreams/*",
+      "access": "authenticated"
     }
   ],
   "global_config_schema": [
@@ -74,7 +80,7 @@
     {
       "key": "access",
       "title": "Who can use it",
-      "description": "Admins only, or every signed-in user. Stream links use your AIOStreams setup and debrid accounts.",
+      "description": "Admins and chosen users: pick people under Manage access on the AIOStreams page. Everyone: every signed-in user. Users play through your AIOStreams setup and debrid accounts.",
       "json_schema": "{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\"}}}",
       "admin_form": {
         "fields": [
@@ -86,7 +92,7 @@
             "options": [
               {
                 "value": "admins",
-                "label": "Admins only"
+                "label": "Admins and chosen users"
               },
               {
                 "value": "everyone",

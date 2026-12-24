@@ -138,6 +138,7 @@ func main() {
 	h := &web.Handler{
 		Client: func() *aio.Client { return load().client },
 		Access: func() string { return load().access },
+		Users:  &hostUsers{},
 	}
 	runtime.ServeManifestWithOptions(manifestJSON, version,
 		runtime.CapabilityServers{HttpRoutes: routesServer{handler: h}},

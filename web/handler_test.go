@@ -1,8 +1,10 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,7 +38,7 @@ func get(h *Handler, path, role string) (int, string) {
 func TestHandler(t *testing.T) {
 	s := fake(t)
 	c := aio.New(s.URL + "/stremio/u/SECRET/manifest.json")
-	h := &Handler{Client: func() *aio.Client { return c }, Access: func() string { return "admins" }}
+	h := &Handler{Client: func() *aio.Client { return c }, Access: func() string { return "admins" }, Users: &memUsers{}}
 
 	if code, _ := get(h, "/aiostreams/api/state", "user"); code != 403 {
 		t.Fatalf("non-admin got %d", code)
@@ -74,5 +76,54 @@ func TestManifestURL(t *testing.T) {
 		if aio.New(in).Configured() != ok {
 			t.Error(in)
 		}
+	}
+}
+
+type memUsers struct{ l []User }
+
+func (m *memUsers) List(context.Context) ([]User, error) { return slices.Clone(m.l), nil }
+func (m *memUsers) Update(_ context.Context, f func([]User) []User) error {
+	m.l = f(slices.Clone(m.l))
+	return nil
+}
+
+func TestChosenUsers(t *testing.T) {
+	m := &memUsers{}
+	h := &Handler{Client: func() *aio.Client { return aio.New("") }, Access: func() string { return "admins" }, Users: m}
+	do := func(method, path, id, name, role, ctype, body string) int {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("X-Silo-User-Id", id)
+		r.Header.Set("X-Silo-User-Name", name)
+		r.Header.Set("X-Silo-User-Role", role)
+		r.Header.Set("Content-Type", ctype)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	state := func(id, name string) int { return do("GET", "/aiostreams/api/state", id, name, "user", "", "") }
+	admin := func(body string) int {
+		return do("POST", "/aiostreams/api/access", "1", "boss", "admin", "application/json", body)
+	}
+
+	if state("7", "Sam") != 403 || len(m.l) != 1 || m.l[0].Allowed {
+		t.Fatal("new visitor should be recorded without access", m.l)
+	}
+	if do("POST", "/aiostreams/api/access", "7", "Sam", "user", "application/json", `{"id":7,"allowed":true}`) != 403 {
+		t.Fatal("a user granted themselves access")
+	}
+	if do("POST", "/aiostreams/api/access", "1", "boss", "admin", "text/plain", `{"id":7,"allowed":true}`) != 415 {
+		t.Fatal("non-JSON accepted")
+	}
+	if admin(`{"name":"sam","allowed":true}`) != 200 || state("7", "Sam") != 200 || len(m.l) != 1 {
+		t.Fatal("tick by name", m.l)
+	}
+	if admin(`{"id":7,"allowed":false}`) != 200 || state("7", "Sam") != 403 {
+		t.Fatal("revoke", m.l)
+	}
+	if admin(`{"name":"jo","allowed":true}`) != 200 || state("9", "Jo") != 200 || m.l[1].ID != 9 {
+		t.Fatal("added in advance", m.l)
+	}
+	if state("10", "jo") != 403 {
+		t.Fatal("name reused by another account got access")
 	}
 }

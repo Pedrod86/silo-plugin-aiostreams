@@ -32,6 +32,10 @@ form{display:flex;gap:8px;margin-bottom:10px}
 .pick{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
 .pick select{max-width:100%}
 video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-bottom:8px}
+.user{display:flex;gap:10px;align-items:center;cursor:pointer}
+.user input{width:20px;height:20px}
+#manage{margin-bottom:10px}
+#username{flex:1;min-width:0}
 [hidden]{display:none!important}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
@@ -39,6 +43,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <body>
 <div class="wrap">
   <h1>AIOStreams</h1>
+  <button id="manage" hidden>Manage access</button>
+  <div id="access" hidden>
+    <button id="done">← Back</button>
+    <h2>Who can use AIOStreams</h2>
+    <p class="mut" id="accessNote"></p>
+    <form id="add"><input id="username" placeholder="Silo username" autocomplete="off"><button class="pri">Add</button></form>
+    <div id="accessMsg" class="err"></div>
+    <div id="users"></div>
+  </div>
   <div id="browse">
     <form id="form"><input id="q" type="search" placeholder="Search movies and shows" autocomplete="off"><button class="pri">Search</button></form>
     <div class="chips" id="cats"></div>
@@ -203,9 +216,47 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     if (q) list("/api/search", { q: q });
   };
 
+  // ---------- access (admins) ----------
+  async function access(change) {
+    $("accessMsg").textContent = "";
+    try {
+      var j;
+      if (change) {
+        var r = await fetch(BASE + "/api/access", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) });
+        j = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+      } else j = await api("/api/access");
+      $("accessNote").textContent = j.everyone
+        ? "The plugin setting is Everyone, so all signed-in users have access. Change it to Admins and chosen users to use this list."
+        : "Admins always have access. Tick who else can use it. People appear here after they open AIOStreams, or add them by username.";
+      var box = $("users"); box.textContent = "";
+      (j.users || []).forEach(function (u) {
+        var row = el("label", "row user"), c = el("input");
+        c.type = "checkbox"; c.checked = u.allowed;
+        c.onchange = function () { access({ id: u.id, name: u.name, allowed: c.checked }); };
+        row.append(c, el("span", "", u.name || "User #" + u.id));
+        if (!u.id) row.appendChild(el("small", "mut", "not opened yet"));
+        box.appendChild(row);
+      });
+      return true;
+    } catch (e) { $("accessMsg").textContent = e.message; return false; }
+  }
+  var back;
+  $("manage").onclick = function () {
+    back = $("title").hidden ? $("browse") : $("title");
+    back.hidden = true; $("manage").hidden = true; $("access").hidden = false; access();
+  };
+  $("done").onclick = function () { $("access").hidden = true; back.hidden = false; $("manage").hidden = false; };
+  $("add").onsubmit = async function (e) {
+    e.preventDefault();
+    var name = $("username").value.trim();
+    if (name && await access({ name: name, allowed: true })) $("username").value = "";
+  };
+
   (async function () {
     try {
       var s = await api("/api/state");
+      $("manage").hidden = !s.admin;
       if (!s.configured) return say($("msg"), "Not connected yet.\nOpen Admin → Plugins → AIOStreams → Settings and paste your AIOStreams manifest URL, then reload.");
       say($("msg"), s.error || "Search for something to watch.", s.error ? "err" : "note");
       s.catalogs.forEach(function (c, i) {

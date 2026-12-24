@@ -22,18 +22,9 @@ const Prefix = "/aiostreams"
 
 type Handler struct {
 	Client func() *aio.Client
-	// Access is "admins" or "everyone".
+	// Access is "admins" (admins and chosen users) or "everyone".
 	Access func() string
-}
-
-// allowed uses the viewer headers Silo sets from its own session.
-func (h *Handler) allowed(r *http.Request) bool {
-	if h.Access() == "everyone" {
-		return true
-	}
-	id := strings.TrimSpace(r.Header.Get("X-Silo-User-Id"))
-	// Hosts that predate viewer headers send no ID.
-	return id == "" || id == "0" || strings.EqualFold(r.Header.Get("X-Silo-User-Role"), "admin")
+	Users  Users
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -43,12 +34,22 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	p = "/" + strings.Trim(p, "/")
 
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !(r.Method == http.MethodPost && p == "/api/access") {
 		fail(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	if !h.allowed(r) {
-		fail(w, http.StatusForbidden, "AIOStreams is only available to Silo admins")
+	v := viewerOf(r)
+	page := p == "/" || p == "/index.html" // holds nothing private
+	if p == "/api/access" {
+		h.access(w, r)
+		return
+	}
+	if !page && !h.allowed(r.Context(), v) {
+		who := ""
+		if v.name != "" {
+			who = " Your username is " + v.name + "."
+		}
+		fail(w, http.StatusForbidden, "You don't have access to AIOStreams yet. Ask your Silo admin to add you."+who)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 55*time.Second)
@@ -74,7 +75,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				cats = got
 			}
 		}
-		out = map[string]any{"configured": c.Configured(), "catalogs": cats, "error": problem}
+		out = map[string]any{"configured": c.Configured(), "catalogs": cats, "error": problem, "admin": v.admin}
 	case "/api/search":
 		var m []aio.Meta
 		if s := strings.TrimSpace(q.Get("q")); s != "" {

@@ -16,7 +16,11 @@ Search movies and shows inside Silo, pick a stream from your own [AIOStreams](ht
 - Season and episode picker
 - Streams in the order AIOStreams sorts them
 - Play in the browser (or the Omniplay app's own player), VLC, Infuse, M3U or copy link
-- Admins only by default
+- Choose who can use it: admins only until you add people
+
+## Choosing who has access
+
+Open **AIOStreams** as a Silo admin and press **Manage access**. Add people by their Silo username, or tick them once they have opened the plugin. Untick to remove access. Links someone has already copied keep working until they expire.
 
 ## Good to know
 
