@@ -15,7 +15,7 @@ Search movies and shows inside Silo, pick a stream from your own [AIOStreams](ht
 - Title search, plus your AIOStreams catalogs
 - Season and episode picker
 - Streams in the order AIOStreams sorts them
-- Play in the browser (or the Silo Plus native player), VLC, Infuse, M3U or copy link
+- Play in the browser (or the Omniplay app's own player), VLC, Infuse, M3U or copy link
 - Admins only by default
 
 ## Good to know

@@ -99,13 +99,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s, notes, err = c.Streams(ctx, typ, id)
 			out = map[string]any{"streams": s, "notes": notes}
 		}
-	case "/api/resolve": // for the Silo+ native player
-		u := q.Get("u")
-		if !isHTTP(u) {
-			fail(w, http.StatusBadRequest, "bad link")
-			return
-		}
-		out = map[string]string{"url": u}
 	case "/playlist.m3u":
 		u := q.Get("u")
 		if !isHTTP(u) || strings.ContainsAny(u, "\r\n") {

@@ -33,6 +33,7 @@ form{display:flex;gap:8px;margin-bottom:10px}
 .pick select{max-width:100%}
 video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-bottom:8px}
 [hidden]{display:none!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -97,12 +98,19 @@ video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-botto
     } catch (e) { if (seq === listSeq) say($("msg"), e.message, "err"); }
   }
 
+  // Omniplay: a TV remote needs something focused to start from.
+  var inApp = !!window.SiloPlus, tv = /SiloApp\/tv/.test(navigator.userAgent);
+  function focusFirst(sel) { var f = tv && document.querySelector(sel); if (f) f.focus(); }
+  function showBrowse() { streamSeq++; stop(); $("title").hidden = true; $("browse").hidden = false; focusFirst("#grid button, #q"); }
+
   function stop() { var v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("player").hidden = true; }
 
   async function open(x) {
     var seq = ++streamSeq;
+    history.pushState({ title: true }, ""); // so Back returns to the list
     meta = x; stop();
     $("browse").hidden = true; $("title").hidden = false; $("pick").hidden = true;
+    focusFirst("#back");
     $("name").textContent = x.name; $("desc").textContent = x.description || "";
     say($("streams"), "Loading…"); scrollTo(0, 0);
     var full = null;
@@ -144,13 +152,14 @@ video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-botto
         row.appendChild(el("strong", "", s.name || "Stream " + (i + 1)));
         row.appendChild(el("div", "text", s.details || s.filename));
         var acts = el("div", "acts");
-        [["▶ Play", "play", "pri"], ["VLC", "vlc"], ["Infuse", "infuse"], ["M3U", "m3u"], ["Copy link", "copy"]].forEach(function (a) {
+        [["▶ Play", "play", "pri"], ["VLC", "vlc"], ["Infuse", "infuse"], ["M3U", "m3u"], ["Copy link", "copy"]].filter(function (a) { return !inApp || (a[1] !== "infuse" && a[1] !== "m3u"); }).forEach(function (a) {
           var b = el("button", a[2], a[0]);
           b.onclick = function () { act(a[1], i); };
           acts.appendChild(b);
         });
         row.appendChild(acts); box.appendChild(row);
       });
+      focusFirst("#streams button");
       (j.notes || []).forEach(function (n) { box.appendChild(el("div", "note", n)); });
     } catch (e) { if (seq === streamSeq) say(box, e.message, "err"); }
   }
@@ -172,7 +181,7 @@ video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-botto
     var sp = window.SiloPlus;
     if (sp && typeof sp.play === "function") {
       try {
-        sp.play(JSON.stringify({ base: location.origin + BASE, index: 0, items: [{ type: "file", id: String(i), name: label(), resolve: "api/resolve?" + new URLSearchParams({ u: u }) }] }));
+        sp.play(JSON.stringify({ base: location.origin + BASE, index: 0, items: [{ type: "file", id: String(i), name: label(), url: u }] }));
         return;
       } catch (e) { /* fall back to the browser */ }
     }
@@ -186,7 +195,8 @@ video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-botto
     if (this.getAttribute("src")) say($("hint"), "This browser can't play that file. Use VLC, Infuse or M3U, or pick an MP4 stream.", "err");
   });
 
-  $("back").onclick = function () { streamSeq++; stop(); $("title").hidden = true; $("browse").hidden = false; };
+  $("back").onclick = function () { history.back(); };
+  addEventListener("popstate", showBrowse);
   $("form").onsubmit = function (e) {
     e.preventDefault();
     var q = $("q").value.trim();
