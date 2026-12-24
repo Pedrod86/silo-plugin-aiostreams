@@ -137,7 +137,7 @@ video{width:100%;max-height:65vh;background:#000;border-radius:12px;margin-botto
       var j = await api("/api/streams", { type: meta.type, id: id });
       if (seq !== streamSeq) return;
       streams = j.streams || [];
-      say(box, "", "");
+      box.textContent = ""; box.className = "";
       if (!streams.length) box.appendChild(el("div", "note", "No playable streams."));
       streams.forEach(function (s, i) {
         var row = el("div", "row");
