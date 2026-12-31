@@ -190,7 +190,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       try { await navigator.clipboard.writeText(u); alert("Link copied"); } catch (e) { prompt("Copy this link:", u); }
       return;
     }
-    // Silo+ plays in its native player.
+    // Omniplay plays in its native player.
     var sp = window.SiloPlus;
     if (sp && typeof sp.play === "function") {
       try {
